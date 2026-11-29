@@ -270,6 +270,8 @@ spec:
           value: redis://freehire-redis:6379/0
         - name: FRONTEND_ORIGIN
           value: {{ .Values.freehire.webOrigin | quote }}
+        - name: COOKIE_SECURE
+          value: "true"
         ports:
         - name: http
           containerPort: 8080
