@@ -1,0 +1,377 @@
+{{- if .Values.freehire.enabled }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: freehire-database-data
+  labels:
+    app: freehire-db
+spec:
+  storageClassName: {{ .Values.freehire.storage.className | default "local-path-retain" }}
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: {{ .Values.freehire.storage.databaseSize }}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: freehire-db
+  labels:
+    app: freehire-db
+spec:
+  serviceName: freehire-db
+  replicas: 1
+  selector:
+    matchLabels:
+      app: freehire-db
+  template:
+    metadata:
+      labels:
+        app: freehire-db
+      annotations:
+        reloader.stakater.com/auto: "true"
+    spec:
+      {{- include "apps-chart.excludeNodeAffinity" . | nindent 6 }}
+      containers:
+      - name: postgres
+        image: pgvector/pgvector:0.8.1-pg18
+        imagePullPolicy: IfNotPresent
+        command: ["postgres", "-c", "max_connections=500"]
+        env:
+        - name: POSTGRES_USER
+          value: hire
+        - name: POSTGRES_DB
+          value: hire
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: freehire-runtime
+              key: DB_PASSWORD
+        ports:
+        - name: postgres
+          containerPort: 5432
+        startupProbe:
+          exec:
+            command: ["pg_isready", "-U", "hire", "-d", "hire"]
+          periodSeconds: 5
+          failureThreshold: 30
+        readinessProbe:
+          exec:
+            command: ["pg_isready", "-U", "hire", "-d", "hire"]
+          periodSeconds: 10
+        resources:
+          {{- toYaml .Values.freehire.resources.database | nindent 10 }}
+        volumeMounts:
+        - name: data
+          mountPath: /var/lib/postgresql
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: freehire-database-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: freehire-db
+spec:
+  ports:
+  - name: postgres
+    port: 5432
+    targetPort: postgres
+  selector:
+    app: freehire-db
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: freehire-meilisearch-data
+spec:
+  storageClassName: {{ .Values.freehire.storage.className | default "local-path-retain" }}
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: {{ .Values.freehire.storage.meilisearchSize }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: freehire-meilisearch
+  labels:
+    app: freehire-meilisearch
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: freehire-meilisearch
+  template:
+    metadata:
+      labels:
+        app: freehire-meilisearch
+      annotations:
+        reloader.stakater.com/auto: "true"
+    spec:
+      {{- include "apps-chart.excludeNodeAffinity" . | nindent 6 }}
+      containers:
+      - name: meilisearch
+        image: getmeili/meilisearch:v1.49.0
+        imagePullPolicy: IfNotPresent
+        env:
+        - name: MEILI_ENV
+          value: production
+        - name: MEILI_MASTER_KEY
+          valueFrom:
+            secretKeyRef:
+              name: freehire-runtime
+              key: MEILI_MASTER_KEY
+        ports:
+        - name: http
+          containerPort: 7700
+        readinessProbe:
+          tcpSocket:
+            port: http
+          periodSeconds: 10
+        resources:
+          {{- toYaml .Values.freehire.resources.meilisearch | nindent 10 }}
+        volumeMounts:
+        - name: data
+          mountPath: /meili_data
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: freehire-meilisearch-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: freehire-meilisearch
+spec:
+  ports:
+  - name: http
+    port: 7700
+    targetPort: http
+  selector:
+    app: freehire-meilisearch
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: freehire-redis
+  labels:
+    app: freehire-redis
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: freehire-redis
+  template:
+    metadata:
+      labels:
+        app: freehire-redis
+    spec:
+      {{- include "apps-chart.excludeNodeAffinity" . | nindent 6 }}
+      containers:
+      - name: redis
+        image: redis:8.2.1-alpine
+        imagePullPolicy: IfNotPresent
+        ports:
+        - name: redis
+          containerPort: 6379
+        readinessProbe:
+          exec:
+            command: ["redis-cli", "ping"]
+          periodSeconds: 10
+        resources:
+          {{- toYaml .Values.freehire.resources.redis | nindent 10 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: freehire-redis
+spec:
+  ports:
+  - name: redis
+    port: 6379
+    targetPort: redis
+  selector:
+    app: freehire-redis
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: freehire-api
+  labels:
+    app: freehire-api
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: freehire-api
+  template:
+    metadata:
+      labels:
+        app: freehire-api
+      annotations:
+        reloader.stakater.com/auto: "true"
+    spec:
+      {{- include "apps-chart.excludeNodeAffinity" . | nindent 6 }}
+      imagePullSecrets:
+      - name: {{ .Values.freehire.image.pullSecret }}
+      nodeSelector:
+        kubernetes.io/arch: amd64
+      initContainers:
+      - name: wait-for-database
+        image: postgres:18-bookworm
+        command: ["sh", "-c", "until pg_isready -h freehire-db -p 5432 -U hire -d hire; do sleep 2; done"]
+        env:
+        - name: PGPASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: freehire-runtime
+              key: DB_PASSWORD
+      - name: migrate
+        image: "{{ .Values.freehire.image.apiRepository }}:{{ .Values.freehire.image.apiTag }}"
+        imagePullPolicy: IfNotPresent
+        command: ["/app/migrate"]
+        env:
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: freehire-runtime
+              key: DATABASE_URL
+      containers:
+      - name: api
+        image: "{{ .Values.freehire.image.apiRepository }}:{{ .Values.freehire.image.apiTag }}"
+        imagePullPolicy: IfNotPresent
+        env:
+        - name: PORT
+          value: "8080"
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: freehire-runtime
+              key: DATABASE_URL
+        - name: JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: freehire-runtime
+              key: JWT_SECRET
+        - name: MEILI_URL
+          value: http://freehire-meilisearch:7700
+        - name: MEILI_MASTER_KEY
+          valueFrom:
+            secretKeyRef:
+              name: freehire-runtime
+              key: MEILI_MASTER_KEY
+        - name: REDIS_URL
+          value: redis://freehire-redis:6379/0
+        - name: FRONTEND_ORIGIN
+          value: {{ .Values.freehire.webOrigin | quote }}
+        ports:
+        - name: http
+          containerPort: 8080
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: http
+          periodSeconds: 10
+          failureThreshold: 12
+        resources:
+          {{- toYaml .Values.freehire.resources.api | nindent 10 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: app
+spec:
+  ports:
+  - name: http
+    port: 8080
+    targetPort: http
+  selector:
+    app: freehire-api
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: freehire-web
+  labels:
+    app: freehire-web
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: freehire-web
+  template:
+    metadata:
+      labels:
+        app: freehire-web
+    spec:
+      {{- include "apps-chart.excludeNodeAffinity" . | nindent 6 }}
+      imagePullSecrets:
+      - name: {{ .Values.freehire.image.pullSecret }}
+      nodeSelector:
+        kubernetes.io/arch: amd64
+      containers:
+      - name: web
+        image: "{{ .Values.freehire.image.webRepository }}:{{ .Values.freehire.image.webTag }}"
+        imagePullPolicy: IfNotPresent
+        env:
+        - name: API_INTERNAL_URL
+          value: http://app:8080
+        ports:
+        - name: http
+          containerPort: 8080
+        startupProbe:
+          tcpSocket:
+            port: http
+          periodSeconds: 5
+          failureThreshold: 60
+        readinessProbe:
+          tcpSocket:
+            port: http
+          periodSeconds: 10
+        resources:
+          {{- toYaml .Values.freehire.resources.web | nindent 10 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: freehire-web
+spec:
+  ports:
+  - name: http
+    port: 8080
+    targetPort: http
+  selector:
+    app: freehire-web
+{{- if .Values.freehire.ingress.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: freehire
+spec:
+  ingressClassName: traefik
+  tls:
+  - hosts:
+    - {{ .Values.freehire.ingress.host | quote }}
+    secretName: homelab-wildcard-h-tls
+  rules:
+  - host: {{ .Values.freehire.ingress.host | quote }}
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: freehire-web
+            port:
+              number: 8080
+{{- end }}
+{{- end }}

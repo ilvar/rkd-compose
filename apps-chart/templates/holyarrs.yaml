@@ -1,0 +1,110 @@
+{{- if .Values.holyArrs.enabled }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: holyarrs-config
+  labels:
+    app: holyarrs
+spec:
+  storageClassName: {{ .Values.holyArrs.storage.className | default "local-path-retain" }}
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: {{ .Values.holyArrs.storage.size }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: holyarrs
+  labels:
+    app: holyarrs
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: holyarrs
+  template:
+    metadata:
+      labels:
+        app: holyarrs
+    spec:
+      {{- include "apps-chart.excludeNodeAffinity" . | nindent 6 }}
+      containers:
+      - name: holyarrs
+        image: "{{ .Values.holyArrs.image.repository }}:{{ .Values.holyArrs.image.tag }}"
+        imagePullPolicy: IfNotPresent
+        env:
+        - name: PUID
+          value: "1000"
+        - name: PGID
+          value: "1000"
+        - name: TZ
+          value: Europe/Dublin
+        - name: HOLYARRS_ALLOWED_HOSTS
+          value: {{ .Values.holyArrs.ingress.host | quote }}
+        ports:
+        - name: http
+          containerPort: 6262
+        startupProbe:
+          tcpSocket:
+            port: http
+          periodSeconds: 5
+          failureThreshold: 60
+        readinessProbe:
+          tcpSocket:
+            port: http
+          periodSeconds: 10
+        livenessProbe:
+          tcpSocket:
+            port: http
+          periodSeconds: 30
+        resources:
+          {{- toYaml .Values.holyArrs.resources | nindent 10 }}
+        volumeMounts:
+        - name: config
+          mountPath: /config
+      volumes:
+      - name: config
+        persistentVolumeClaim:
+          claimName: holyarrs-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: holyarrs
+  labels:
+    app: holyarrs
+spec:
+  ports:
+  - name: http
+    port: 6262
+    targetPort: http
+  selector:
+    app: holyarrs
+{{- if .Values.holyArrs.ingress.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: holyarrs
+spec:
+  ingressClassName: traefik
+  tls:
+  - hosts:
+    - {{ .Values.holyArrs.ingress.host | quote }}
+    secretName: homelab-wildcard-h-tls
+  rules:
+  - host: {{ .Values.holyArrs.ingress.host | quote }}
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: holyarrs
+            port:
+              number: 6262
+{{- end }}
+{{- end }}

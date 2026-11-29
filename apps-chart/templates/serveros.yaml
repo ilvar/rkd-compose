@@ -1,0 +1,609 @@
+{{- if .Values.serveros.enabled }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: serveros-data
+  labels:
+    app: serveros
+spec:
+  storageClassName: {{ .Values.serveros.storage.className | default "local-path-retain" }}
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: {{ .Values.serveros.storage.appSize }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: serveros-gateway-data
+spec:
+  storageClassName: {{ .Values.serveros.storage.className | default "local-path-retain" }}
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: serveros-caddy-data
+spec:
+  storageClassName: {{ .Values.serveros.storage.className | default "local-path-retain" }}
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: {{ .Values.serveros.storage.caddyDataSize | default "1Gi" }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: serveros-caddy-config
+spec:
+  storageClassName: {{ .Values.serveros.storage.className | default "local-path-retain" }}
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: {{ .Values.serveros.storage.caddyConfigSize | default "256Mi" }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: serveros-db
+  labels:
+    app: serveros-db
+spec:
+  ports:
+  - name: postgres
+    port: 5432
+    targetPort: postgres
+  selector:
+    app: serveros-db
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: serveros-db
+  labels:
+    app: serveros-db
+spec:
+  serviceName: serveros-db
+  replicas: 1
+  selector:
+    matchLabels:
+      app: serveros-db
+  template:
+    metadata:
+      labels:
+        app: serveros-db
+      annotations:
+        reloader.stakater.com/auto: "true"
+    spec:
+      {{- include "apps-chart.excludeNodeAffinity" . | nindent 6 }}
+      nodeSelector:
+        kubernetes.io/hostname: rkd-um560
+      containers:
+      - name: postgres
+        image: postgres:16-bookworm
+        imagePullPolicy: IfNotPresent
+        env:
+        - name: POSTGRES_DB
+          value: serveros
+        - name: POSTGRES_USER
+          value: serveros
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Values.serveros.secretName }}
+              key: DB_PASSWORD
+        ports:
+        - name: postgres
+          containerPort: 5432
+        startupProbe:
+          exec:
+            command: ["pg_isready", "-U", "serveros", "-d", "serveros"]
+          periodSeconds: 5
+          failureThreshold: 30
+        readinessProbe:
+          exec:
+            command: ["pg_isready", "-U", "serveros", "-d", "serveros"]
+          periodSeconds: 10
+        resources:
+          {{- toYaml .Values.serveros.resources.database | nindent 10 }}
+        volumeMounts:
+        - name: data
+          mountPath: /var/lib/postgresql/data
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: serveros-database
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: serveros-database
+spec:
+  storageClassName: {{ .Values.serveros.storage.className | default "local-path-retain" }}
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: {{ .Values.serveros.storage.databaseSize }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: serveros-redis-data
+spec:
+  storageClassName: {{ .Values.serveros.storage.className | default "local-path-retain" }}
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: {{ .Values.serveros.storage.redisSize }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: serveros-redis
+  labels:
+    app: serveros-redis
+spec:
+  ports:
+  - name: redis
+    port: 6379
+    targetPort: redis
+  selector:
+    app: serveros-redis
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: serveros-redis
+  labels:
+    app: serveros-redis
+spec:
+  serviceName: serveros-redis
+  replicas: 1
+  selector:
+    matchLabels:
+      app: serveros-redis
+  template:
+    metadata:
+      labels:
+        app: serveros-redis
+      annotations:
+        reloader.stakater.com/auto: "true"
+    spec:
+      {{- include "apps-chart.excludeNodeAffinity" . | nindent 6 }}
+      nodeSelector:
+        kubernetes.io/hostname: rkd-um560
+      containers:
+      - name: redis
+        image: redis:7-bookworm
+        imagePullPolicy: IfNotPresent
+        command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$REDIS_PASSWORD\""]
+        env:
+        - name: REDIS_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Values.serveros.secretName }}
+              key: REDIS_PASSWORD
+        ports:
+        - name: redis
+          containerPort: 6379
+        readinessProbe:
+          exec:
+            command: ["sh", "-c", "REDISCLI_AUTH=\"$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+          periodSeconds: 10
+        resources:
+          {{- toYaml .Values.serveros.resources.redis | nindent 10 }}
+        volumeMounts:
+        - name: data
+          mountPath: /data
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: serveros-redis-data
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: serveros-web
+  labels:
+    app: serveros-web
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: serveros-web
+  template:
+    metadata:
+      labels:
+        app: serveros-web
+      annotations:
+        reloader.stakater.com/auto: "true"
+    spec:
+      {{- include "apps-chart.excludeNodeAffinity" . | nindent 6 }}
+      nodeSelector:
+        kubernetes.io/hostname: rkd-um560
+      containers:
+      - name: web
+        image: "{{ .Values.serveros.image.repository }}:{{ .Values.serveros.image.tag }}"
+        imagePullPolicy: IfNotPresent
+        args: ["web"]
+        env:
+        - name: SERVEROS_EDITION
+          value: self-hosted
+        - name: SERVEROS_DOMAIN
+          value: {{ .Values.serveros.domain | quote }}
+        - name: SERVEROS_HTTP
+          value: serve
+        - name: APP_NAME
+          value: ServerOS
+        - name: APP_ENV
+          value: production
+        - name: APP_DEBUG
+          value: "false"
+        - name: APP_KEY
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Values.serveros.secretName }}
+              key: APP_KEY
+        - name: APP_URL
+          value: "https://{{ .Values.serveros.domain }}"
+        - name: APP_DOMAIN
+          value: {{ .Values.serveros.domain | quote }}
+        - name: SESSION_DOMAIN
+          value: ".{{ .Values.serveros.domain }}"
+        - name: SESSION_SECURE_COOKIE
+          value: "true"
+        - name: SESSION_DRIVER
+          value: database
+        - name: DB_CONNECTION
+          value: pgsql
+        - name: DB_HOST
+          value: serveros-db
+        - name: DB_PORT
+          value: "5432"
+        - name: DB_DATABASE
+          value: serveros
+        - name: DB_USERNAME
+          value: serveros
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Values.serveros.secretName }}
+              key: DB_PASSWORD
+        - name: REDIS_CLIENT
+          value: phpredis
+        - name: REDIS_HOST
+          value: serveros-redis
+        - name: REDIS_PORT
+          value: "6379"
+        - name: REDIS_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Values.serveros.secretName }}
+              key: REDIS_PASSWORD
+        - name: CACHE_STORE
+          value: redis
+        - name: QUEUE_CONNECTION
+          value: redis
+        - name: LOG_CHANNEL
+          value: stderr
+        - name: INERTIA_SSR_ENABLED
+          value: "false"
+        - name: DAEMON_INSTALL_READY
+          value: "true"
+        - name: DAEMON_COMMANDS_ENABLED
+          value: "true"
+        - name: SERVEROS_GATEWAY_HOST
+          value: {{ .Values.serveros.gatewayHost | quote }}
+        - name: DAEMON_GATEWAY_HOST
+          value: "{{ .Values.serveros.gatewayHost }}:8443"
+        - name: DAEMON_GATEWAY_INTERNAL_URL
+          value: http://serveros-gateway:8090
+        - name: DAEMON_GATEWAY_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Values.serveros.secretName }}
+              key: DAEMON_GATEWAY_SECRET
+        - name: DAEMON_RELEASE_PUBKEY
+          value: 5245716675785d7bf5dc36d783fa5c690c705da4d542082f398e3e79543d06f8
+        ports:
+        - name: http
+          containerPort: 80
+        startupProbe:
+          exec:
+            command: ["curl", "-fsS", "http://127.0.0.1:8081/up"]
+          periodSeconds: 5
+          failureThreshold: 60
+        readinessProbe:
+          exec:
+            command: ["curl", "-fsS", "http://127.0.0.1:8081/up"]
+          periodSeconds: 10
+        resources:
+          {{- toYaml .Values.serveros.resources.web | nindent 10 }}
+        volumeMounts:
+        - name: data
+          mountPath: /app/storage
+        - name: gateway-data
+          mountPath: /gateway
+        - name: caddy-data
+          mountPath: /data
+        - name: caddy-config
+          mountPath: /config
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: serveros-data
+      - name: gateway-data
+        persistentVolumeClaim:
+          claimName: serveros-gateway-data
+      - name: caddy-data
+        persistentVolumeClaim:
+          claimName: serveros-caddy-data
+      - name: caddy-config
+        persistentVolumeClaim:
+          claimName: serveros-caddy-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: serveros-web
+spec:
+  ports:
+  - name: http
+    port: 80
+    targetPort: http
+  selector:
+    app: serveros-web
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: serveros-queue
+  labels:
+    app: serveros-queue
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: serveros-queue
+  template:
+    metadata:
+      labels:
+        app: serveros-queue
+      annotations:
+        reloader.stakater.com/auto: "true"
+    spec:
+      {{- include "apps-chart.excludeNodeAffinity" . | nindent 6 }}
+      nodeSelector:
+        kubernetes.io/hostname: rkd-um560
+      containers:
+      - name: queue
+        image: "{{ .Values.serveros.image.repository }}:{{ .Values.serveros.image.tag }}"
+        imagePullPolicy: IfNotPresent
+        args: ["queue"]
+        envFrom:
+        - configMapRef:
+            name: serveros-configuration
+        env:
+        - name: APP_KEY
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Values.serveros.secretName }}
+              key: APP_KEY
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Values.serveros.secretName }}
+              key: DB_PASSWORD
+        - name: REDIS_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Values.serveros.secretName }}
+              key: REDIS_PASSWORD
+        - name: DAEMON_GATEWAY_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Values.serveros.secretName }}
+              key: DAEMON_GATEWAY_SECRET
+        resources:
+          {{- toYaml .Values.serveros.resources.queue | nindent 10 }}
+        volumeMounts:
+        - name: data
+          mountPath: /app/storage
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: serveros-data
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: serveros-scheduler
+  labels:
+    app: serveros-scheduler
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: serveros-scheduler
+  template:
+    metadata:
+      labels:
+        app: serveros-scheduler
+      annotations:
+        reloader.stakater.com/auto: "true"
+    spec:
+      {{- include "apps-chart.excludeNodeAffinity" . | nindent 6 }}
+      nodeSelector:
+        kubernetes.io/hostname: rkd-um560
+      containers:
+      - name: scheduler
+        image: "{{ .Values.serveros.image.repository }}:{{ .Values.serveros.image.tag }}"
+        imagePullPolicy: IfNotPresent
+        args: ["scheduler"]
+        envFrom:
+        - configMapRef:
+            name: serveros-configuration
+        env:
+        - name: APP_KEY
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Values.serveros.secretName }}
+              key: APP_KEY
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Values.serveros.secretName }}
+              key: DB_PASSWORD
+        - name: REDIS_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Values.serveros.secretName }}
+              key: REDIS_PASSWORD
+        - name: DAEMON_GATEWAY_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Values.serveros.secretName }}
+              key: DAEMON_GATEWAY_SECRET
+        resources:
+          {{- toYaml .Values.serveros.resources.scheduler | nindent 10 }}
+        volumeMounts:
+        - name: data
+          mountPath: /app/storage
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: serveros-data
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: serveros-configuration
+data:
+  SERVEROS_EDITION: self-hosted
+  SERVEROS_DOMAIN: {{ .Values.serveros.domain | quote }}
+  SERVEROS_HTTP: serve
+  APP_NAME: ServerOS
+  APP_ENV: production
+  APP_DEBUG: "false"
+  APP_URL: "https://{{ .Values.serveros.domain }}"
+  APP_DOMAIN: {{ .Values.serveros.domain | quote }}
+  SESSION_DOMAIN: ".{{ .Values.serveros.domain }}"
+  SESSION_SECURE_COOKIE: "true"
+  SESSION_DRIVER: database
+  DB_CONNECTION: pgsql
+  DB_HOST: serveros-db
+  DB_PORT: "5432"
+  DB_DATABASE: serveros
+  DB_USERNAME: serveros
+  REDIS_CLIENT: phpredis
+  REDIS_HOST: serveros-redis
+  REDIS_PORT: "6379"
+  CACHE_STORE: redis
+  QUEUE_CONNECTION: redis
+  LOG_CHANNEL: stderr
+  INERTIA_SSR_ENABLED: "false"
+  DAEMON_INSTALL_READY: "true"
+  DAEMON_COMMANDS_ENABLED: "true"
+  SERVEROS_GATEWAY_HOST: {{ .Values.serveros.gatewayHost | quote }}
+  DAEMON_GATEWAY_HOST: "{{ .Values.serveros.gatewayHost }}:8443"
+  DAEMON_GATEWAY_INTERNAL_URL: http://serveros-gateway:8090
+  DAEMON_RELEASE_PUBKEY: 5245716675785d7bf5dc36d783fa5c690c705da4d542082f398e3e79543d06f8
+  SERVEROS_TELEMETRY: "false"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: serveros-gateway
+  labels:
+    app: serveros-gateway
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: serveros-gateway
+  template:
+    metadata:
+      labels:
+        app: serveros-gateway
+      annotations:
+        reloader.stakater.com/auto: "true"
+    spec:
+      {{- include "apps-chart.excludeNodeAffinity" . | nindent 6 }}
+      nodeSelector:
+        kubernetes.io/hostname: rkd-um560
+      containers:
+      - name: gateway
+        image: "{{ .Values.serveros.image.repository }}:{{ .Values.serveros.image.tag }}"
+        imagePullPolicy: IfNotPresent
+        args: ["gateway"]
+        env:
+        - name: GATEWAY_LISTEN
+          value: 0.0.0.0:8443
+        - name: GATEWAY_INTERNAL
+          value: 0.0.0.0:8090
+        - name: GATEWAY_PANEL_URL
+          value: "https://{{ .Values.serveros.domain }}"
+        - name: DAEMON_GATEWAY_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Values.serveros.secretName }}
+              key: DAEMON_GATEWAY_SECRET
+        - name: RUST_LOG
+          value: info
+        ports:
+        - name: daemon
+          containerPort: 8443
+        - name: internal
+          containerPort: 8090
+        readinessProbe:
+          tcpSocket:
+            port: daemon
+          periodSeconds: 10
+        resources:
+          {{- toYaml .Values.serveros.resources.gateway | nindent 10 }}
+        volumeMounts:
+        - name: gateway
+          mountPath: /gateway
+          readOnly: true
+      volumes:
+      - name: gateway
+        persistentVolumeClaim:
+          claimName: serveros-gateway-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: serveros-gateway
+  annotations:
+    tailscale.com/hostname: serveros-gateway
+spec:
+  type: LoadBalancer
+  loadBalancerClass: tailscale
+  ports:
+  - name: daemon
+    port: 8443
+    targetPort: daemon
+    protocol: TCP
+  selector:
+    app: serveros-gateway
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: serveros
+spec:
+  ingressClassName: {{ .Values.serveros.ingress.className | quote }}
+  tls:
+  - hosts:
+    - {{ .Values.serveros.ingress.tlsHost | quote }}
+  defaultBackend:
+    service:
+      name: serveros-web
+      port:
+        number: 80
+{{- end }}

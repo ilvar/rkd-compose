@@ -1,0 +1,182 @@
+{{- if .Values.floppy.enabled }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: floppy-data
+  labels:
+    app: floppy
+spec:
+  storageClassName: {{ .Values.floppy.storage.className | default "local-path-retain" }}
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: {{ .Values.floppy.storage.dataSize }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: floppy-redis-data
+spec:
+  storageClassName: {{ .Values.floppy.storage.className | default "local-path-retain" }}
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: {{ .Values.floppy.storage.redisSize }}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: floppy-redis
+  labels:
+    app: floppy-redis
+spec:
+  serviceName: floppy-redis
+  replicas: 1
+  selector:
+    matchLabels:
+      app: floppy-redis
+  template:
+    metadata:
+      labels:
+        app: floppy-redis
+    spec:
+      {{- include "apps-chart.excludeNodeAffinity" . | nindent 6 }}
+      containers:
+      - name: redis
+        image: redis:8-alpine
+        imagePullPolicy: IfNotPresent
+        args: ["redis-server", "--appendonly", "yes", "--save", "", "--maxmemory", "256mb", "--maxmemory-policy", "volatile-lru"]
+        ports:
+        - name: redis
+          containerPort: 6379
+        readinessProbe:
+          exec:
+            command: ["redis-cli", "ping"]
+          periodSeconds: 10
+        resources:
+          {{- toYaml .Values.floppy.resources.redis | nindent 10 }}
+        volumeMounts:
+        - name: data
+          mountPath: /data
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: floppy-redis-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: floppy-redis
+spec:
+  ports:
+  - name: redis
+    port: 6379
+    targetPort: redis
+  selector:
+    app: floppy-redis
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: floppy
+  labels:
+    app: floppy
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: floppy
+  template:
+    metadata:
+      labels:
+        app: floppy
+      annotations:
+        reloader.stakater.com/auto: "true"
+    spec:
+      {{- include "apps-chart.excludeNodeAffinity" . | nindent 6 }}
+      containers:
+      - name: floppy
+        image: "{{ .Values.floppy.image.repository }}:{{ .Values.floppy.image.tag }}"
+        imagePullPolicy: {{ .Values.floppy.image.pullPolicy | default "IfNotPresent" }}
+        env:
+        - name: SECRET
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Values.floppy.secretName }}
+              key: SECRET
+        - name: REDIS_URL
+          value: redis://floppy-redis:6379
+        - name: REGISTRATION
+          value: "True"
+        - name: DEMO_ACCOUNT_ENABLED
+          value: "False"
+        - name: TZ
+          value: Europe/Dublin
+        - name: USE_X_FORWARDED_PROTO
+          value: "True"
+        ports:
+        - name: http
+          containerPort: 8000
+        startupProbe:
+          tcpSocket:
+            port: http
+          periodSeconds: 5
+          failureThreshold: 60
+        readinessProbe:
+          tcpSocket:
+            port: http
+          periodSeconds: 10
+        livenessProbe:
+          tcpSocket:
+            port: http
+          periodSeconds: 30
+        resources:
+          {{- toYaml .Values.floppy.resources.app | nindent 10 }}
+        volumeMounts:
+        - name: data
+          mountPath: /floppy
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: floppy-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: floppy
+  labels:
+    app: floppy
+spec:
+  ports:
+  - name: http
+    port: 8000
+    targetPort: http
+  selector:
+    app: floppy
+{{- if .Values.floppy.ingress.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: floppy
+spec:
+  ingressClassName: traefik
+  tls:
+  - hosts:
+    - {{ .Values.floppy.ingress.host | quote }}
+    secretName: homelab-wildcard-h-tls
+  rules:
+  - host: {{ .Values.floppy.ingress.host | quote }}
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: floppy
+            port:
+              number: 8000
+{{- end }}
+{{- end }}

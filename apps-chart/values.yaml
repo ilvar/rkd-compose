@@ -454,6 +454,14 @@ compote3:
       description: NVR with real-time AI object detection
     - name: fusion
       description: Lightweight self-hosted RSS reader
+    - name: serveros
+      description: Private server management panel
+    - name: freehire
+      description: Self-hosted job search and application tracker
+    - name: floppy
+      description: Personal media tracking and diary
+    - name: holyarrs
+      description: Self-hosted media discovery and download manager
     - name: gandi
       description: Domain and DNS management
     - name: hoarder
@@ -870,6 +878,154 @@ fusion:
     hosts:
     - fusion.h.rkd.pw
     servicePort: 8080
+serveros:
+  enabled: true
+  image:
+    repository: ghcr.io/serveroshq/panel
+    tag: 3.1.1@sha256:ca917b2a2833b3b26c190d303ddf0d4e1bb79ef8a59615f0418a22ceb7021b22
+  domain: serveros.tail42a6b.ts.net
+  gatewayHost: serveros-gateway.tail42a6b.ts.net
+  secretName: serveros-runtime
+  storage:
+    className: local-path-retain
+    appSize: 1Gi
+    databaseSize: 5Gi
+    redisSize: 1Gi
+    caddyDataSize: 1Gi
+    caddyConfigSize: 256Mi
+  resources:
+    web:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        memory: 768Mi
+    queue:
+      requests:
+        cpu: 100m
+        memory: 192Mi
+      limits:
+        memory: 512Mi
+    scheduler:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        memory: 384Mi
+    gateway:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+      limits:
+        memory: 256Mi
+    database:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        memory: 1Gi
+    redis:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+      limits:
+        memory: 256Mi
+  ingress:
+    className: tailscale
+    tlsHost: serveros
+freehire:
+  enabled: true
+  sourceCommit: e96deb2d11fcec408ce26b4f7bed546b27f42bbc
+  image:
+    apiRepository: ghcr.io/ilvar/freehire
+    apiTag: api-e96deb2d11fcec408ce26b4f7bed546b27f42bbc
+    webRepository: ghcr.io/ilvar/freehire
+    webTag: web-e96deb2d11fcec408ce26b4f7bed546b27f42bbc
+    pullSecret: high-agency-toolbox-ghcr
+  webOrigin: https://freehire.h.rkd.pw
+  secretName: freehire-runtime
+  storage:
+    className: local-path-retain
+    databaseSize: 10Gi
+    meilisearchSize: 10Gi
+  resources:
+    api:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        memory: 768Mi
+    web:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        memory: 768Mi
+    database:
+      requests:
+        cpu: 100m
+        memory: 512Mi
+      limits:
+        memory: 2Gi
+    meilisearch:
+      requests:
+        cpu: 100m
+        memory: 512Mi
+      limits:
+        memory: 2Gi
+    redis:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+      limits:
+        memory: 256Mi
+  ingress:
+    enabled: true
+    host: freehire.h.rkd.pw
+floppy:
+  enabled: true
+  image:
+    repository: ghcr.io/dannyvfilms/floppy
+    tag: 26.11.26@sha256:656fa8b598efffbc153def00684f2519348d5e27848daced65664efe90ed6be8
+    pullPolicy: IfNotPresent
+  secretName: floppy-runtime
+  storage:
+    className: local-path-retain
+    dataSize: 5Gi
+    redisSize: 1Gi
+  resources:
+    app:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        memory: 1Gi
+    redis:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+      limits:
+        memory: 256Mi
+  ingress:
+    enabled: true
+    host: floppy.h.rkd.pw
+holyArrs:
+  enabled: true
+  image:
+    repository: holyarrs/holyarrs
+    tag: 1.3.9
+  storage:
+    className: local-path-retain
+    size: 5Gi
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+  ingress:
+    enabled: true
+    host: holyarrs.h.rkd.pw
 blog:
   enabled: true
   image:
