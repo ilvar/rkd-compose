@@ -853,7 +853,7 @@ fusion:
   enabled: true
   image:
     repository: ghcr.io/0x2e/fusion
-    tag: v1.3.2
+    tag: 1.3.2
   secretName: fusion-secrets
   passwordKey: password
   resources:
