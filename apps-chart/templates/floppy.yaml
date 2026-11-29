@@ -96,6 +96,7 @@ spec:
         reloader.stakater.com/auto: "true"
     spec:
       {{- include "apps-chart.excludeNodeAffinity" . | nindent 6 }}
+      enableServiceLinks: false
       containers:
       - name: floppy
         image: "{{ .Values.floppy.image.repository }}:{{ .Values.floppy.image.tag }}"
