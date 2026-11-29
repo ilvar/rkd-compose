@@ -30,7 +30,16 @@ spec:
       labels:
         app: holyarrs
     spec:
-      {{- include "apps-chart.excludeNodeAffinity" . | nindent 6 }}
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: In
+                values:
+                - hm60
+{{- include "apps-chart.excludeNodeMatchExpressions" . | nindent 14 }}
       enableServiceLinks: false
       containers:
       - name: holyarrs
@@ -66,10 +75,28 @@ spec:
         volumeMounts:
         - name: config
           mountPath: /config
+        - name: movies
+          mountPath: /movies
+        - name: nas
+          mountPath: /nas
+        - name: downloads
+          mountPath: /downloads
       volumes:
       - name: config
         persistentVolumeClaim:
           claimName: holyarrs-config
+      - name: movies
+        hostPath:
+          path: /home/rkd/.nas/Videos
+          type: DirectoryOrCreate
+      - name: nas
+        hostPath:
+          path: /home/rkd/.nas
+          type: DirectoryOrCreate
+      - name: downloads
+        hostPath:
+          path: /home/rkd/.nas/Downloads
+          type: DirectoryOrCreate
 ---
 apiVersion: v1
 kind: Service
