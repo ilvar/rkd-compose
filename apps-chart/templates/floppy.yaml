@@ -116,6 +116,12 @@ spec:
           value: Europe/Dublin
         - name: USE_X_FORWARDED_PROTO
           value: "True"
+        - name: ALLOWED_HOSTS
+          value: {{ .Values.floppy.ingress.host | quote }}
+        - name: FLOPPY_DATA_DIR
+          value: /data/floppy
+        - name: BACKUP_DIR
+          value: /data/floppy/backups
         ports:
         - name: http
           containerPort: 8000
@@ -136,7 +142,7 @@ spec:
           {{- toYaml .Values.floppy.resources.app | nindent 10 }}
         volumeMounts:
         - name: data
-          mountPath: /floppy
+          mountPath: /data/floppy
       volumes:
       - name: data
         persistentVolumeClaim:

@@ -31,6 +31,7 @@ spec:
         app: holyarrs
     spec:
       {{- include "apps-chart.excludeNodeAffinity" . | nindent 6 }}
+      enableServiceLinks: false
       containers:
       - name: holyarrs
         image: "{{ .Values.holyArrs.image.repository }}:{{ .Values.holyArrs.image.tag }}"
