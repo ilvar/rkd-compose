@@ -36,7 +36,7 @@ spec:
       - name: postgres
         image: pgvector/pgvector:0.8.1-pg18
         imagePullPolicy: IfNotPresent
-        command: ["postgres", "-c", "max_connections=500"]
+        args: ["-c", "max_connections=500"]
         env:
         - name: POSTGRES_USER
           value: hire
