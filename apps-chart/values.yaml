@@ -452,6 +452,8 @@ compote3:
       description: Team chat and messaging
     - name: frigate
       description: NVR with real-time AI object detection
+    - name: fusion
+      description: Lightweight self-hosted RSS reader
     - name: gandi
       description: Domain and DNS management
     - name: hoarder
@@ -846,6 +848,27 @@ miniflux:
     - miniflux.rkd.pw
     - miniflux.k.rkd.pw
     - miniflux.h.rkd.pw
+    servicePort: 8080
+fusion:
+  enabled: true
+  image:
+    repository: ghcr.io/0x2e/fusion
+    tag: v1.3.2
+  secretName: fusion-secrets
+  passwordKey: password
+  resources:
+    limits:
+      memory: 256Mi
+    requests:
+      memory: 128Mi
+      cpu: 100m
+  storage:
+    size: 1Gi
+    className: local-path-retain
+  ingress:
+    enabled: true
+    hosts:
+    - fusion.h.rkd.pw
     servicePort: 8080
 blog:
   enabled: true
