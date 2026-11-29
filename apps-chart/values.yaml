@@ -883,7 +883,7 @@ serveros:
   image:
     repository: ghcr.io/serveroshq/panel
     tag: 3.1.1@sha256:ca917b2a2833b3b26c190d303ddf0d4e1bb79ef8a59615f0418a22ceb7021b22
-  domain: serveros.tail42a6b.ts.net
+  domain: serveros.h.rkd.pw
   gatewayHost: serveros-gateway.tail42a6b.ts.net
   secretName: serveros-runtime
   storage:
