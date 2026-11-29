@@ -931,8 +931,8 @@ serveros:
       limits:
         memory: 256Mi
   ingress:
-    className: tailscale
-    tlsHost: serveros
+    className: traefik
+    tlsHost: serveros.h.rkd.pw
 freehire:
   enabled: true
   sourceCommit: e96deb2d11fcec408ce26b4f7bed546b27f42bbc

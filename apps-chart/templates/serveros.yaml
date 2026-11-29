@@ -601,9 +601,16 @@ spec:
   tls:
   - hosts:
     - {{ .Values.serveros.ingress.tlsHost | quote }}
-  defaultBackend:
-    service:
-      name: serveros-web
-      port:
-        number: 80
+    secretName: homelab-wildcard-h-tls
+  rules:
+  - host: {{ .Values.serveros.ingress.tlsHost | quote }}
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: serveros-web
+            port:
+              number: 80
 {{- end }}
