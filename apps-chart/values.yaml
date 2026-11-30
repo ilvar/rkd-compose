@@ -836,7 +836,7 @@ miniflux:
   enabled: true
   image:
     repository: miniflux/miniflux
-    tag: 2.3.5
+    tag: 2.3.6
   resources:
     limits:
       memory: 100Mi
