@@ -243,7 +243,7 @@ deluge:
     tag: latest
   resources:
     limits:
-      memory: 352Mi
+      memory: 768Mi
     requests:
       memory: 352Mi
       cpu: 200m
