@@ -11,10 +11,8 @@ spec:
     matchLabels:
       app: deluge
   strategy:
-    type: RollingUpdate
-    rollingUpdate:
-      maxUnavailable: 0
-      maxSurge: 1
+    # This pod binds hostPorts on its pinned node, so a surge pod cannot be scheduled beside it.
+    type: Recreate
   template:
     metadata:
       labels:
@@ -43,6 +41,8 @@ spec:
         - name: DELUGE_LOGLEVEL
           value: {{ .Values.deluge.environment.DELUGE_LOGLEVEL | quote }}
         resources:
+          requests:
+            memory: {{ .Values.deluge.resources.requests.memory }}
           limits:
             memory: {{ .Values.deluge.resources.limits.memory }}
         ports:
