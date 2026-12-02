@@ -882,7 +882,7 @@ serveros:
   enabled: true
   image:
     repository: ghcr.io/serveroshq/panel
-    tag: 3.1.1@sha256:ca917b2a2833b3b26c190d303ddf0d4e1bb79ef8a59615f0418a22ceb7021b22
+    tag: 3.2.0@sha256:437468105b1c8e78835f88a60ee481c5c25fd32b01914f702a88b50000dbe84f
   domain: serveros.h.rkd.pw
   gatewayHost: serveros-gateway.tail42a6b.ts.net
   secretName: serveros-runtime
