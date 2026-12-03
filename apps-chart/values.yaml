@@ -274,7 +274,7 @@ homeassistant:
     tag: latest
   resources:
     limits:
-      memory: 644Mi
+      memory: 2048Mi
     requests:
       memory: 644Mi
       cpu: 300m

@@ -34,6 +34,9 @@ spec:
       - name: homeassistant
         image: "{{ .Values.homeassistant.image.repository }}:{{ .Values.homeassistant.image.tag }}"
         resources:
+          requests:
+            memory: {{ .Values.homeassistant.resources.requests.memory }}
+            cpu: {{ .Values.homeassistant.resources.requests.cpu }}
           limits:
             memory: {{ .Values.homeassistant.resources.limits.memory }}
         ports:
