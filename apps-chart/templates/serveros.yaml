@@ -226,6 +226,10 @@ spec:
       {{- include "apps-chart.excludeNodeAffinity" . | nindent 6 }}
       nodeSelector:
         kubernetes.io/hostname: rkd-um560
+      {{- with .Values.serveros.pullSecret }}
+      imagePullSecrets:
+      - name: {{ . | quote }}
+      {{- end }}
       containers:
       - name: web
         image: "{{ .Values.serveros.image.repository }}:{{ .Values.serveros.image.tag }}"
@@ -236,6 +240,8 @@ spec:
           value: self-hosted
         - name: SERVEROS_DOMAIN
           value: {{ .Values.serveros.domain | quote }}
+        - name: SERVEROS_TRUSTED_PROXIES
+          value: {{ .Values.serveros.trustedProxies | quote }}
         - name: SERVEROS_HTTP
           value: serve
         - name: APP_NAME
@@ -380,6 +386,10 @@ spec:
       {{- include "apps-chart.excludeNodeAffinity" . | nindent 6 }}
       nodeSelector:
         kubernetes.io/hostname: rkd-um560
+      {{- with .Values.serveros.pullSecret }}
+      imagePullSecrets:
+      - name: {{ . | quote }}
+      {{- end }}
       containers:
       - name: queue
         image: "{{ .Values.serveros.image.repository }}:{{ .Values.serveros.image.tag }}"
@@ -440,6 +450,10 @@ spec:
       {{- include "apps-chart.excludeNodeAffinity" . | nindent 6 }}
       nodeSelector:
         kubernetes.io/hostname: rkd-um560
+      {{- with .Values.serveros.pullSecret }}
+      imagePullSecrets:
+      - name: {{ . | quote }}
+      {{- end }}
       containers:
       - name: scheduler
         image: "{{ .Values.serveros.image.repository }}:{{ .Values.serveros.image.tag }}"
@@ -536,6 +550,10 @@ spec:
       {{- include "apps-chart.excludeNodeAffinity" . | nindent 6 }}
       nodeSelector:
         kubernetes.io/hostname: rkd-um560
+      {{- with .Values.serveros.pullSecret }}
+      imagePullSecrets:
+      - name: {{ . | quote }}
+      {{- end }}
       containers:
       - name: gateway
         image: "{{ .Values.serveros.image.repository }}:{{ .Values.serveros.image.tag }}"

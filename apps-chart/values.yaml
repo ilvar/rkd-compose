@@ -881,8 +881,12 @@ fusion:
 serveros:
   enabled: true
   image:
-    repository: ghcr.io/serveroshq/panel
-    tag: 3.4.0@sha256:fd189b0a196b957c0aeeb8b1860a452517aa777a98507a336492d3f35189eaf0
+    repository: ghcr.io/ilvar/serveros-panel
+    tag: git-6a408893c1ff@sha256:31a4d55de75f73c7cc2d3b3869b1db817ed45aa668f3c7592a965b91c1d9fd0c
+  pullSecret: high-agency-toolbox-ghcr
+  # K3s per-node pod CIDRs. Traefik is a cluster-internal proxy; don't trust
+  # X-Forwarded-Proto from public clients or arbitrary external addresses.
+  trustedProxies: 10.42.0.0/24,10.42.1.0/24,10.42.3.0/24
   domain: serveros.h.rkd.pw
   gatewayHost: serveros-gateway.tail42a6b.ts.net
   secretName: serveros-runtime
