@@ -550,6 +550,10 @@ spec:
       {{- include "apps-chart.excludeNodeAffinity" . | nindent 6 }}
       nodeSelector:
         kubernetes.io/hostname: rkd-um560
+      hostAliases:
+      - ip: {{ .Values.serveros.panelIngressIp | quote }}
+        hostnames:
+        - {{ .Values.serveros.domain | quote }}
       {{- with .Values.serveros.pullSecret }}
       imagePullSecrets:
       - name: {{ . | quote }}
@@ -565,7 +569,7 @@ spec:
         - name: GATEWAY_INTERNAL
           value: 0.0.0.0:8090
         - name: GATEWAY_PANEL_URL
-          value: {{ .Values.serveros.panelServiceUrl | quote }}
+          value: "https://{{ .Values.serveros.domain }}"
         - name: DAEMON_GATEWAY_SECRET
           valueFrom:
             secretKeyRef:
