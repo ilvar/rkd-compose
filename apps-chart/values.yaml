@@ -888,6 +888,8 @@ serveros:
   # Never trust X-Forwarded-Proto from public clients or arbitrary addresses.
   trustedProxies: 10.42.0.0/24,10.42.1.0/24,10.42.3.0/24
   domain: serveros.h.rkd.pw
+  # The gateway calls the panel over cluster DNS; this domain has no public DNS record.
+  panelServiceUrl: http://serveros-web
   gatewayHost: serveros-gateway.tail42a6b.ts.net
   secretName: serveros-runtime
   storage:

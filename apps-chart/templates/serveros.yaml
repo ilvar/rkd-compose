@@ -565,7 +565,7 @@ spec:
         - name: GATEWAY_INTERNAL
           value: 0.0.0.0:8090
         - name: GATEWAY_PANEL_URL
-          value: "https://{{ .Values.serveros.domain }}"
+          value: {{ .Values.serveros.panelServiceUrl | quote }}
         - name: DAEMON_GATEWAY_SECRET
           valueFrom:
             secretKeyRef:
