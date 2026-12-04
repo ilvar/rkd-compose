@@ -882,7 +882,7 @@ serveros:
   enabled: true
   image:
     repository: ghcr.io/ilvar/serveros-panel
-    tag: git-6a408893c1ff@sha256:31a4d55de75f73c7cc2d3b3869b1db817ed45aa668f3c7592a965b91c1d9fd0c
+    tag: git-a1e9fe7add5e@sha256:69c16e80b068d60a9523e29f5d8a8d98bd3d21a6230b4f9607e6a30a600903a4
   pullSecret: high-agency-toolbox-ghcr
   # Cluster-local Traefik peers (pod CIDRs and node IPs used by service NAT).
   # Never trust X-Forwarded-Proto from public clients or arbitrary addresses.
