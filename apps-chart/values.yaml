@@ -882,11 +882,11 @@ serveros:
   enabled: true
   image:
     repository: ghcr.io/ilvar/serveros-panel
-    tag: git-a1e9fe7add5e@sha256:69c16e80b068d60a9523e29f5d8a8d98bd3d21a6230b4f9607e6a30a600903a4
+    tag: git-5cf82a23dee1@sha256:b30d49ac12a218e1840fb96d8beba508e5159aa5a9e285d7614ec2e670ed39cb
   pullSecret: high-agency-toolbox-ghcr
-  # Cluster-local Traefik peers (pod CIDRs and node IPs used by service NAT).
+  # Cluster-local pod CIDRs used by the Traefik proxy pods.
   # Never trust X-Forwarded-Proto from public clients or arbitrary addresses.
-  trustedProxies: 10.42.0.0/24,10.42.1.0/24,10.42.3.0/24,192.168.1.123,192.168.1.124,192.168.1.126
+  trustedProxies: 10.42.0.0/24,10.42.1.0/24,10.42.3.0/24
   domain: serveros.h.rkd.pw
   gatewayHost: serveros-gateway.tail42a6b.ts.net
   secretName: serveros-runtime
