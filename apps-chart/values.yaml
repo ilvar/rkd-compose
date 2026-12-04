@@ -882,7 +882,7 @@ serveros:
   enabled: true
   image:
     repository: ghcr.io/ilvar/serveros-panel
-    tag: git-5cf82a23dee1@sha256:b30d49ac12a218e1840fb96d8beba508e5159aa5a9e285d7614ec2e670ed39cb
+    tag: git-1915f7c253ae@sha256:7133e877cca884a133a3172235711f538acf7d9350c2e69e48bf08f05ca78a5c
   pullSecret: high-agency-toolbox-ghcr
   # Cluster-local pod CIDRs used by the Traefik proxy pods.
   # Never trust X-Forwarded-Proto from public clients or arbitrary addresses.
