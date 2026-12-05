@@ -407,7 +407,7 @@ compote3:
   enabled: true
   image:
     repository: ilvar/compote3
-    tag: v0.4.11
+    tag: v0.4.12
   resources:
     limits:
       memory: 100Mi
@@ -1019,7 +1019,7 @@ holyArrs:
   enabled: true
   image:
     repository: holyarrs/holyarrs
-    tag: 1.3.22
+    tag: 1.3.27
   storage:
     className: local-path-retain
     size: 5Gi
