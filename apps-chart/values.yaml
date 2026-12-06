@@ -243,9 +243,9 @@ deluge:
     tag: latest
   resources:
     limits:
-      memory: 768Mi
+      memory: 1024Mi
     requests:
-      memory: 352Mi
+      memory: 1024Mi
       cpu: 200m
   environment:
     PUID: 1000
