@@ -1019,7 +1019,7 @@ holyArrs:
   enabled: true
   image:
     repository: holyarrs/holyarrs
-    tag: 1.3.28
+    tag: 1.3.30
   storage:
     className: local-path-retain
     size: 5Gi
