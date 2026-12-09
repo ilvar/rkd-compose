@@ -603,9 +603,9 @@ metadata:
   name: serveros-gateway
   annotations:
     tailscale.com/hostname: serveros-gateway
+    tailscale.com/expose: "true"
 spec:
-  type: LoadBalancer
-  loadBalancerClass: tailscale
+  type: ClusterIP
   ports:
   - name: daemon
     port: 8443
