@@ -71,7 +71,8 @@ for item in config['sources']:
                     if not stat.S_ISREG(mode):
                         continue  # Sockets/FIFOs/locks are not restorable app state.
                     with p.open('rb') as f:
-                        is_sqlite = f.read(16) == b'SQLite format 3\x00'
+                        header = f.read(16)
+                        is_sqlite = header == b'SQLite format 3\x00' or (not header and p.suffix.lower() in ('.db', '.sqlite', '.sqlite3'))
                     if not is_sqlite and p.suffix.lower() in (".db", ".sqlite", ".sqlite3"):
                         raise RuntimeError("Not a readable SQLite database: " + str(rel))
                     if is_sqlite:
