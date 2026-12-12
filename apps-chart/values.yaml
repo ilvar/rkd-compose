@@ -981,7 +981,10 @@ pinchflat:
   enabled: true
   image:
     repository: ghcr.io/kieraneglin/pinchflat
-    tag: latest
+    tag: 2025.9.26@sha256:01b4f98aabaf3f5fe394213f7a32578c9e84e42080f52e2f8334021a4473b202
+  nodeName: hm60
+  storage:
+    configPath: /home/rkd/.local/share/pinchflat/config
   resources:
     limits:
       memory: 1709Mi
