@@ -11,7 +11,11 @@ Database connections use SQLite `mode=ro`, so main database files are not change
 Source directories are writable solely because WAL-mode databases may require
 SQLite to create/rebuild shared-memory sidecar files, including historical databases
 without an existing SHM file. The script otherwise only reads source files.
-The container runs as UID/GID 1000, not root. The backup container mounts
+The container starts as root with restricted capabilities to read protected app
+secrets (for example Home Assistant auth files). SQLite snapshots run as each
+database file’s owner; archives are staged on local scratch and published to NFS
+as UID/GID 1000 to respect root-squashed exports. Backup files are private (0600).
+The backup container mounts
 `192.168.1.95:/mnt/public/homelab/local-mount-backups` directly over NFS, so a
 missing host NAS mount cannot redirect backups onto the node's local disk.
 Files appear on the existing NAS share under

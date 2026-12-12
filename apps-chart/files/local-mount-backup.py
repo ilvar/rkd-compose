@@ -1,4 +1,6 @@
 """Versioned app-config archives with online SQLite snapshots; no raw DB fallback."""
+from contextlib import contextmanager
+import shutil
 import datetime as dt
 import fnmatch
 import hashlib
@@ -16,7 +18,19 @@ import time
 os.umask(0o077)
 config = json.loads(Path('/settings/sources.json').read_text())
 root = Path('/nfs') / config['destination'].lstrip('/') / config['node']
-root.mkdir(parents=True, exist_ok=True)
+@contextmanager
+def as_user(uid, gid):
+    previous_uid, previous_gid = os.geteuid(), os.getegid()
+    try:
+        os.setegid(gid)
+        os.seteuid(uid)
+        yield
+    finally:
+        os.seteuid(previous_uid)
+        os.setegid(previous_gid)
+
+with as_user(1000, 1000):
+    root.mkdir(parents=True, exist_ok=True)
 stamp = dt.datetime.now(dt.timezone.utc).strftime('%Y%m%dT%H%M%SZ')
 failures = []
 
@@ -39,9 +53,10 @@ for item in config['sources']:
     app = item['name']
     src = Path('/sources') / app
     out = root / app
-    out.mkdir(exist_ok=True)
+    with as_user(1000, 1000):
+        out.mkdir(exist_ok=True)
     archive = out / (stamp + '.tar.gz')
-    partial = archive.with_suffix(archive.suffix + '.partial')
+    partial = Path('/work') / (app + '-' + stamp + '.tar.gz.partial')
     report = {'app': app, 'node': config['node'], 'source': item['path'], 'created_at': stamp,
               'sqlite': [], 'excluded': item.get('exclude', []), 'files': 0}
     try:
@@ -78,7 +93,11 @@ for item in config['sources']:
                     if is_sqlite:
                         dest = scratch / f'database-{len(report["sqlite"])}.db'
                         try:
-                            sqlite_snapshot(p, dest)
+                            owner = p.stat()
+                            os.chown(scratch, owner.st_uid, owner.st_gid)
+                            # Create WAL/SHM bookkeeping as the DB owner, not root.
+                            with as_user(owner.st_uid, owner.st_gid):
+                                sqlite_snapshot(p, dest)
                         except Exception as exc:
                             raise RuntimeError(f"SQLite snapshot {rel}: {exc}") from exc
                         info = tar.gettarinfo(p, arcname=rel.as_posix())
@@ -96,15 +115,24 @@ for item in config['sources']:
         with partial.open('rb') as f:
             digest = hashlib.file_digest(f, 'sha256').hexdigest()
             os.fsync(f.fileno())
-        os.replace(partial, archive)
-        archive.with_suffix(archive.suffix+'.sha256').write_text(digest+'  '+archive.name+'\n')
-        print(json.dumps({'status':'complete', 'archive':str(archive), 'bytes':archive.stat().st_size,
+        size = partial.stat().st_size
+        os.chown(partial, 1000, 1000)
+        with as_user(1000, 1000):
+            nfs_partial = archive.with_suffix(archive.suffix + '.partial')
+            with partial.open('rb') as source, nfs_partial.open('wb') as target:
+                shutil.copyfileobj(source, target, length=1024*1024)
+                target.flush()
+                os.fsync(target.fileno())
+            os.replace(nfs_partial, archive)
+            archive.with_suffix(archive.suffix+'.sha256').write_text(digest+'  '+archive.name+'\n')
+            # Only prune our own timestamped, completed archives after this app succeeds.
+            versions = sorted(p for p in out.iterdir() if re.fullmatch(r'\d{8}T\d{6}Z\.tar\.gz',p.name))
+            for old in versions[:-int(config['keepVersions'])]:
+                old.unlink()
+                old.with_suffix(old.suffix+'.sha256').unlink(missing_ok=True)
+        partial.unlink()
+        print(json.dumps({'status':'complete', 'archive':str(archive), 'bytes':size,
                           'sqlite':report['sqlite'], 'files':report['files'], 'sha256':digest}), flush=True)
-        # Only prune our own timestamped, completed archives after this app succeeds.
-        versions = sorted(p for p in out.iterdir() if re.fullmatch(r'\d{8}T\d{6}Z\.tar\.gz',p.name))
-        for old in versions[:-int(config['keepVersions'])]:
-            old.unlink()
-            old.with_suffix(old.suffix+'.sha256').unlink(missing_ok=True)
     except Exception as exc:
         failures.append(app)
         print(json.dumps({'status':'FAILED','app':app,'error':str(exc)}), flush=True)

@@ -42,8 +42,8 @@ spec:
           nodeSelector:
             kubernetes.io/hostname: {{ .name | quote }}
           securityContext:
-            runAsUser: 1000
-            runAsGroup: 1000
+            runAsUser: 0
+            runAsGroup: 0
             fsGroup: 1000
           containers:
           - name: backup
@@ -58,6 +58,7 @@ spec:
               readOnlyRootFilesystem: true
               capabilities:
                 drop: ["ALL"]
+                add: ["CHOWN", "DAC_OVERRIDE", "SETUID", "SETGID"]
             resources:
               requests:
                 cpu: 100m
