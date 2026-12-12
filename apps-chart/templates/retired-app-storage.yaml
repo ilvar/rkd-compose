@@ -1,0 +1,116 @@
+# Temporary retention bridge: remove after Helm has recorded keep policies.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: freehire-database-data
+  labels:
+    app: freehire-db
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  storageClassName: local-path-retain
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: freehire-meilisearch-data
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  storageClassName: local-path-retain
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: serveros-data
+  labels:
+    app: serveros
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  storageClassName: local-path-retain
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: serveros-gateway-data
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  storageClassName: local-path-retain
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: serveros-caddy-data
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  storageClassName: local-path-retain
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: serveros-caddy-config
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  storageClassName: local-path-retain
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 256Mi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: serveros-database
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  storageClassName: local-path-retain
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: serveros-redis-data
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  storageClassName: local-path-retain
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
