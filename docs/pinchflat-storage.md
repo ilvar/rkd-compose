@@ -20,3 +20,7 @@ For rollback, stop the workload before changing any database path. The retained
 NAS copy is a cutover snapshot and will not include writes made locally afterward.
 Take a fresh consistent backup before any subsequent migration. Include the local
 config in the homelab backup plan; do not treat the old NAS copy as a current backup.
+
+Daily ongoing backup is now provided by `backup-local-mounts-hm60` at 02:15
+Europe/Dublin. See [local-mount-backups.md](local-mount-backups.md) for retention,
+coverage and restore steps.

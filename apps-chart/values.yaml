@@ -1188,6 +1188,47 @@ backups:
       requests:
         memory: 256Mi
         cpu: 200m
+  localMounts:
+    enabled: true
+    image: python:3-alpine@sha256:7af51ebeb83610fb69d633d5c61a2efb87efa4caf66b59862d624bb6ef788345
+    nfs:
+      server: 192.168.1.95
+      export: /mnt/public/homelab/local-mount-backups
+    destination: ''
+    keepVersions: 7
+    nodes:
+    - name: hm60
+      schedule: 15 2 * * *
+      sources:
+      - name: pinchflat
+        path: /home/rkd/.local/share/pinchflat/config
+        exclude: &id001
+        - '*.log'
+        - '*.log.*'
+        - '*.corrupt'
+        - __pycache__
+        - '*.pyc'
+      - name: jellyfin
+        path: /home/rkd/.local/homelab/jellyfin/config
+        exclude: *id001
+      - name: radarr
+        path: /home/rkd/.local/homelab/radarr/data
+        exclude: *id001
+    - name: rkd-um560
+      schedule: 45 2 * * *
+      sources:
+      - name: deluge
+        path: /home/rkd/.docker/deluge/config
+        exclude: *id001
+      - name: frigate
+        path: /home/rkd/.docker/frigate/config
+        exclude: *id001
+      - name: homeassistant
+        path: /home/rkd/.docker/hass-config
+        exclude: *id001
+      - name: nodered
+        path: /home/rkd/.docker/node-red-1/user
+        exclude: *id001
   appDatabases:
     enabled: true
     schedule: "30 3 * * *"
