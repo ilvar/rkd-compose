@@ -76,7 +76,10 @@ for item in config['sources']:
                         raise RuntimeError("Not a readable SQLite database: " + str(rel))
                     if is_sqlite:
                         dest = scratch / f'database-{len(report["sqlite"])}.db'
-                        sqlite_snapshot(p, dest)
+                        try:
+                            sqlite_snapshot(p, dest)
+                        except Exception as exc:
+                            raise RuntimeError(f"SQLite snapshot {rel}: {exc}") from exc
                         info = tar.gettarinfo(p, arcname=rel.as_posix())
                         info.size = dest.stat().st_size
                         with dest.open('rb') as f:

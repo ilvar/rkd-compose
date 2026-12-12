@@ -78,7 +78,9 @@ spec:
             {{- range .sources }}
             - name: source-{{ .name }}
               mountPath: /sources/{{ .name }}
-              readOnly: true
+              # SQLite mode=ro never writes the main DB, but WAL databases can
+              # require writable directories to create/rebuild shared-memory sidecars.
+              readOnly: false
             {{- end }}
           volumes:
           - name: settings
