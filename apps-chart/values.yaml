@@ -1206,6 +1206,9 @@ backups:
         - '*.log'
         - '*.log.*'
         - '*.corrupt'
+        - '*.db.bak*'
+        - '*.db.bkup'
+        - '*.db.old'
         - Thumbs.db
         - .DS_Store
         - __pycache__

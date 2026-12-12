@@ -33,7 +33,10 @@ Snapshots are consistent per database, not one transaction across an entire app.
 Ordinary app files can change during the run, so they are not whole-filesystem
 snapshots. Sources and applications are not stopped.
 
-Logs, historical `.corrupt` files, Windows thumbnail caches and Python caches are excluded. Bulk media,
+Logs, historical `.corrupt`/`.db.bak*`/`.db.bkup`/`.db.old` files, Windows thumbnail
+caches and Python caches are excluded. The initial validation found a malformed
+historical Jellyfin `library.db.bak2`; it was left untouched, not repaired or
+substituted for the active database. Bulk media,
 Frigate recordings, HA media, Syncthing's synced files and Jellyfin cache are not
 included. Immich's live PostgreSQL directory is intentionally excluded: the
 existing `backup-postgres-immich` job performs its logical database backup.
