@@ -20,6 +20,8 @@ The backup container mounts
 missing host NAS mount cannot redirect backups onto the node's local disk.
 Files appear on the existing NAS share under
 `/home/rkd/.nas/homelab/local-mount-backups/<node>/<app>/<UTC timestamp>.tar.gz`.
+Large archive writes are flushed every 16MiB, and the backup container has a 1Gi
+memory limit to provide headroom for filesystem cache as well as Python.
 Each archive contains `_backup_manifest.json` and has a SHA256 sidecar.
 Seven completed versions per app are retained; pruning happens only after a new
 backup succeeds. Failed attempts retain `.partial` evidence and fail the Job.

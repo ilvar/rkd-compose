@@ -15,6 +15,21 @@ import tarfile
 import tempfile
 import time
 
+class SyncWriter:
+    """Bound dirty page-cache charges while staging/uploading large archives."""
+    def __init__(self, raw):
+        self.raw, self.pending = raw, 0
+    def __getattr__(self, name):
+        return getattr(self.raw, name)
+    def write(self, data):
+        written = self.raw.write(data)
+        self.pending += written
+        if self.pending >= 16 * 1024 * 1024:
+            self.raw.flush()
+            os.fsync(self.raw.fileno())
+            self.pending = 0
+        return written
+
 os.umask(0o077)
 config = json.loads(Path('/settings/sources.json').read_text())
 root = Path('/nfs') / config['destination'].lstrip('/') / config['node']
@@ -71,7 +86,7 @@ for item in config['sources']:
                 # Preserve directory symlinks, never traverse them outside the source.
                 paths.extend(base/d for d in dirs)
                 paths.extend(base/f for f in sorted(files))
-            with tarfile.open(partial, 'w:gz', compresslevel=3, dereference=False) as tar:
+            with partial.open('wb') as raw, tarfile.open(fileobj=SyncWriter(raw), mode='w:gz', compresslevel=3, dereference=False) as tar:
                 for p in paths:
                     rel = p.relative_to(src)
                     if excluded(rel, item.get('exclude', [])) or p.name.endswith(('-wal', '-shm', '-journal')):
@@ -116,11 +131,12 @@ for item in config['sources']:
             digest = hashlib.file_digest(f, 'sha256').hexdigest()
             os.fsync(f.fileno())
         size = partial.stat().st_size
+        print(json.dumps({"status":"staged", "app":app, "bytes":size}), flush=True)
         os.chown(partial, 1000, 1000)
         with as_user(1000, 1000):
             nfs_partial = archive.with_suffix(archive.suffix + '.partial')
             with partial.open('rb') as source, nfs_partial.open('wb') as target:
-                shutil.copyfileobj(source, target, length=1024*1024)
+                shutil.copyfileobj(source, SyncWriter(target), length=1024*1024)
                 target.flush()
                 os.fsync(target.fileno())
             os.replace(nfs_partial, archive)
