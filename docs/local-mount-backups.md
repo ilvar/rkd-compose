@@ -7,11 +7,21 @@ Two node-pinned Kubernetes CronJobs run nightly in Europe/Dublin:
 | backup-local-mounts-hm60 | 02:15 | Pinchflat, Jellyfin config, Radarr |
 | backup-local-mounts-rkd-um560 | 02:45 | Deluge, Frigate config, Home Assistant config, Node-RED user data |
 
-Source hostPaths are mounted read-only. The backup container mounts
+Database connections use SQLite `mode=ro`, so main database files are not changed.
+Source directories are writable solely because WAL-mode databases may require
+SQLite to create/rebuild shared-memory sidecar files, including historical databases
+without an existing SHM file. The script otherwise only reads source files.
+The container starts as root with restricted capabilities to read protected app
+secrets (for example Home Assistant auth files). SQLite snapshots run as each
+database file’s owner; archives are staged on local scratch and published to NFS
+as UID/GID 1000 to respect root-squashed exports. Backup files are private (0600).
+The backup container mounts
 `192.168.1.95:/mnt/public/homelab/local-mount-backups` directly over NFS, so a
 missing host NAS mount cannot redirect backups onto the node's local disk.
 Files appear on the existing NAS share under
 `/home/rkd/.nas/homelab/local-mount-backups/<node>/<app>/<UTC timestamp>.tar.gz`.
+Large archive writes are flushed every 16MiB, and the backup container has a 1Gi
+memory limit to provide headroom for filesystem cache as well as Python.
 Each archive contains `_backup_manifest.json` and has a SHA256 sidecar.
 Seven completed versions per app are retained; pruning happens only after a new
 backup succeeds. Failed attempts retain `.partial` evidence and fail the Job.
@@ -25,7 +35,10 @@ Snapshots are consistent per database, not one transaction across an entire app.
 Ordinary app files can change during the run, so they are not whole-filesystem
 snapshots. Sources and applications are not stopped.
 
-Logs, historical `.corrupt` files and Python caches are excluded. Bulk media,
+Logs, historical `.corrupt`/`.db.bak*`/`.db.bkup`/`.db.old` files, Windows thumbnail
+caches and Python caches are excluded. The initial validation found a malformed
+historical Jellyfin `library.db.bak2`; it was left untouched, not repaired or
+substituted for the active database. Bulk media,
 Frigate recordings, HA media, Syncthing's synced files and Jellyfin cache are not
 included. Immich's live PostgreSQL directory is intentionally excluded: the
 existing `backup-postgres-immich` job performs its logical database backup.
