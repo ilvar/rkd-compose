@@ -1190,7 +1190,7 @@ backups:
         cpu: 200m
   localMounts:
     enabled: true
-    image: python:3-alpine@sha256:ea999940db7b53a00bca06859e4f9e029f432f6c9a30a5138ef3a6e74925d568
+    image: python:3-alpine@sha256:175553738f1ad1983687e70147f7d76a60b7ae3a9adc642666f776f84db07484
     nfs:
       server: 192.168.1.95
       export: /mnt/public/homelab/local-mount-backups
