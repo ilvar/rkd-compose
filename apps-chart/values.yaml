@@ -909,7 +909,7 @@ holyArrs:
   enabled: true
   image:
     repository: holyarrs/holyarrs
-    tag: 1.4.2
+    tag: 1.4.4
   storage:
     className: local-path-retain
     size: 5Gi
