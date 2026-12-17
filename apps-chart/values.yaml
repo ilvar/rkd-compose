@@ -909,7 +909,7 @@ holyArrs:
   enabled: true
   image:
     repository: holyarrs/holyarrs
-    tag: 1.4.2
+    tag: 1.4.4
   storage:
     className: local-path-retain
     size: 5Gi
@@ -1190,7 +1190,7 @@ backups:
         cpu: 200m
   localMounts:
     enabled: true
-    image: python:3-alpine@sha256:175553738f1ad1983687e70147f7d76a60b7ae3a9adc642666f776f84db07484
+    image: python:3-alpine@sha256:93eab76ffab2e66f6de1d23462282416ab6f0d99938f18d5f2d2ba4fc3845b23
     nfs:
       server: 192.168.1.95
       export: /mnt/public/homelab/local-mount-backups
