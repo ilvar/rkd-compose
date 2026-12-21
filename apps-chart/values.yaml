@@ -774,7 +774,7 @@ vaultwarden:
   enabled: true
   image:
     repository: vaultwarden/server
-    tag: 1.37.5
+    tag: 1.38.0
   resources:
     limits:
       memory: 256Mi
