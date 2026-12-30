@@ -1020,7 +1020,7 @@ beszel:
     enabled: true
     image:
       repository: henrygd/beszel
-      tag: 0.21.2
+      tag: 0.22.0
       pullPolicy: IfNotPresent
     port: 8090
     servicePort: 8090
@@ -1052,7 +1052,7 @@ beszel:
     enabled: true
     image:
       repository: henrygd/beszel-agent
-      tag: 0.21.2
+      tag: 0.22.0
       pullPolicy: IfNotPresent
     hubUrl: https://beszel.h.rkd.pw
     # Note: KEY and TOKEN are stored in external secret 'beszel-agent-credentials'
