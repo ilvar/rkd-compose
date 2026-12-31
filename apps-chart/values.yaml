@@ -162,13 +162,13 @@ jackett:
 flaresolverr:
   enabled: true
   image:
-    repository: ghcr.io/flaresolverr/flaresolverr
-    tag: latest
+    repository: ilvar/flaresolverr
+    tag: 3.5.2-headful
   resources:
     limits:
       memory: 2048Mi
     requests:
-      memory: 512Mi
+      memory: 1Gi
       cpu: 250m
   environment:
     LOG_LEVEL: info
