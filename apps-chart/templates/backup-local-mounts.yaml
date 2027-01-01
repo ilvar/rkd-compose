@@ -1,0 +1,109 @@
+{{- if and .Values.backups.enabled .Values.backups.localMounts.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backup-local-mounts
+  labels:
+    app: backup-local-mounts
+data:
+  backup.py: |
+{{ .Files.Get "files/local-mount-backup.py" | indent 4 }}
+{{- range .Values.backups.localMounts.nodes }}
+  {{ .name }}.json: |
+    {{- $cfg := dict "node" .name "destination" $.Values.backups.localMounts.destination "keepVersions" $.Values.backups.localMounts.keepVersions "sources" .sources }}
+    {{ $cfg | toJson }}
+{{- end }}
+{{- range .Values.backups.localMounts.nodes }}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: backup-local-mounts-{{ .name }}
+  labels:
+    app: backup-local-mounts
+spec:
+  schedule: {{ .schedule | quote }}
+  timeZone: Europe/Dublin
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 3600
+      backoffLimit: 1
+      template:
+        metadata:
+          labels:
+            app: backup-local-mounts
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          nodeSelector:
+            kubernetes.io/hostname: {{ .name | quote }}
+          securityContext:
+            runAsUser: 0
+            runAsGroup: 0
+            fsGroup: 1000
+          containers:
+          - name: backup
+            image: {{ $.Values.backups.localMounts.image | quote }}
+            imagePullPolicy: IfNotPresent
+            command: ["python3", "/settings/backup.py"]
+            env:
+            - name: PYTHONDONTWRITEBYTECODE
+              value: "1"
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: ["ALL"]
+                add: ["CHOWN", "DAC_OVERRIDE", "SETUID", "SETGID"]
+            resources:
+              requests:
+                cpu: 100m
+                memory: 128Mi
+                ephemeral-storage: 256Mi
+              limits:
+                cpu: "1"
+                memory: 1Gi
+                ephemeral-storage: 16Gi
+            volumeMounts:
+            - name: settings
+              mountPath: /settings
+              readOnly: true
+            - name: work
+              mountPath: /work
+            - name: nfs
+              mountPath: /nfs
+            {{- range .sources }}
+            - name: source-{{ .name }}
+              mountPath: /sources/{{ .name }}
+              # SQLite mode=ro never writes the main DB, but WAL databases can
+              # require writable directories to create/rebuild shared-memory sidecars.
+              readOnly: false
+            {{- end }}
+          volumes:
+          - name: settings
+            configMap:
+              name: backup-local-mounts
+              items:
+              - key: backup.py
+                path: backup.py
+              - key: {{ .name }}.json
+                path: sources.json
+          - name: work
+            emptyDir:
+              sizeLimit: 16Gi
+          - name: nfs
+            nfs:
+              server: {{ $.Values.backups.localMounts.nfs.server | quote }}
+              path: {{ $.Values.backups.localMounts.nfs.export | quote }}
+          {{- range .sources }}
+          - name: source-{{ .name }}
+            hostPath:
+              path: {{ .path | quote }}
+              type: Directory
+          {{- end }}
+{{- end }}
+{{- end }}

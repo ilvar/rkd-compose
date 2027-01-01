@@ -4,7 +4,7 @@ dependencies:
   version: 2.2.21
 - name: velero
   repository: https://vmware-tanzu.github.io/helm-charts
-  version: 12.2.5
+  version: 12.2.6
 - name: velero-ui
   repository: https://helm.otwld.com/
   version: 1.2.0
@@ -14,5 +14,5 @@ dependencies:
 - name: glacier
   repository: oci://ghcr.io/ilvar/charts
   version: 0.3.0
-digest: sha256:a0e1f9daee2e275bb8d3e003e7f3e90eeb979c44950842b1aadbd1a1e00cdb83
-generated: "2026-11-23T04:38:58.771968611Z"
+digest: sha256:7962e3bddee30971e9acf2a5ca800282b95f0acc0aa0fc02f3be5241fa2413ad
+generated: "2026-12-15T23:11:58.738755421Z"

@@ -12,10 +12,7 @@ spec:
     matchLabels:
       app: pinchflat
   strategy:
-    type: RollingUpdate
-    rollingUpdate:
-      maxUnavailable: 0
-      maxSurge: 1
+    type: Recreate
   template:
     metadata:
       labels:
@@ -29,7 +26,7 @@ spec:
               - key: kubernetes.io/hostname
                 operator: In
                 values:
-                - hm60
+                - {{ .Values.pinchflat.nodeName | quote }}
 {{- include "apps-chart.excludeNodeMatchExpressions" . | nindent 14 }}
       initContainers:
       - name: fix-permissions
@@ -41,16 +38,13 @@ spec:
           - |
             chown -R 1000:1000 /config
             chmod -R 755 /config
-            chown -R 1000:1000 /downloads
-            chmod -R 775 /downloads
         volumeMounts:
         - name: config
           mountPath: /config
-        - name: downloads
-          mountPath: /downloads
       containers:
       - name: pinchflat
         image: "{{ .Values.pinchflat.image.repository }}:{{ .Values.pinchflat.image.tag }}"
+        imagePullPolicy: IfNotPresent
         env:
         - name: TZ
           value: {{ .Values.pinchflat.environment.TZ | quote }}
@@ -79,8 +73,8 @@ spec:
       volumes:
       - name: config
         hostPath:
-          path: /home/rkd/.nas/homelab/pinchflat/config
-          type: DirectoryOrCreate
+          path: {{ .Values.pinchflat.storage.configPath | quote }}
+          type: Directory
       - name: downloads
         hostPath:
           path: /home/rkd/.nas/YouTube

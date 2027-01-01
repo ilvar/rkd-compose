@@ -162,13 +162,13 @@ jackett:
 flaresolverr:
   enabled: true
   image:
-    repository: ghcr.io/flaresolverr/flaresolverr
-    tag: latest
+    repository: ilvar/flaresolverr
+    tag: 3.5.2-headful
   resources:
     limits:
       memory: 2048Mi
     requests:
-      memory: 512Mi
+      memory: 1Gi
       cpu: 250m
   environment:
     LOG_LEVEL: info
@@ -243,9 +243,9 @@ deluge:
     tag: latest
   resources:
     limits:
-      memory: 768Mi
+      memory: 2Gi
     requests:
-      memory: 352Mi
+      memory: 1024Mi
       cpu: 200m
   environment:
     PUID: 1000
@@ -274,7 +274,7 @@ homeassistant:
     tag: latest
   resources:
     limits:
-      memory: 644Mi
+      memory: 2048Mi
     requests:
       memory: 644Mi
       cpu: 300m
@@ -407,7 +407,7 @@ compote3:
   enabled: true
   image:
     repository: ilvar/compote3
-    tag: v0.4.11
+    tag: v0.4.21
   resources:
     limits:
       memory: 100Mi
@@ -660,7 +660,7 @@ immich:
   server:
     image:
       repository: ghcr.io/immich-app/immich-server
-      tag: v3.4.2
+      tag: v4.0.1
     resources:
       limits:
         memory: 2048Mi
@@ -681,7 +681,7 @@ immich:
   machineLearning:
     image:
       repository: ghcr.io/immich-app/immich-machine-learning
-      tag: v3.4.2
+      tag: v4.0.1
     resources:
       limits:
         memory: 1024Mi
@@ -774,7 +774,7 @@ vaultwarden:
   enabled: true
   image:
     repository: vaultwarden/server
-    tag: 1.37.5
+    tag: 1.38.0
   resources:
     limits:
       memory: 256Mi
@@ -836,7 +836,7 @@ miniflux:
   enabled: true
   image:
     repository: miniflux/miniflux
-    tag: 2.3.6
+    tag: 2.3.7
   resources:
     limits:
       memory: 100Mi
@@ -878,115 +878,11 @@ fusion:
     hosts:
     - fusion.h.rkd.pw
     servicePort: 8080
-serveros:
-  enabled: true
-  image:
-    repository: ghcr.io/serveroshq/panel
-    tag: 3.2.0@sha256:437468105b1c8e78835f88a60ee481c5c25fd32b01914f702a88b50000dbe84f
-  domain: serveros.h.rkd.pw
-  gatewayHost: serveros-gateway.tail42a6b.ts.net
-  secretName: serveros-runtime
-  storage:
-    className: local-path-retain
-    appSize: 1Gi
-    databaseSize: 5Gi
-    redisSize: 1Gi
-    caddyDataSize: 1Gi
-    caddyConfigSize: 256Mi
-  resources:
-    web:
-      requests:
-        cpu: 100m
-        memory: 256Mi
-      limits:
-        memory: 768Mi
-    queue:
-      requests:
-        cpu: 100m
-        memory: 192Mi
-      limits:
-        memory: 512Mi
-    scheduler:
-      requests:
-        cpu: 50m
-        memory: 128Mi
-      limits:
-        memory: 384Mi
-    gateway:
-      requests:
-        cpu: 50m
-        memory: 64Mi
-      limits:
-        memory: 256Mi
-    database:
-      requests:
-        cpu: 100m
-        memory: 256Mi
-      limits:
-        memory: 1Gi
-    redis:
-      requests:
-        cpu: 50m
-        memory: 64Mi
-      limits:
-        memory: 256Mi
-  ingress:
-    className: traefik
-    tlsHost: serveros.h.rkd.pw
-freehire:
-  enabled: true
-  sourceCommit: e96deb2d11fcec408ce26b4f7bed546b27f42bbc
-  image:
-    apiRepository: ghcr.io/ilvar/freehire
-    apiTag: api-e96deb2d11fcec408ce26b4f7bed546b27f42bbc
-    webRepository: ghcr.io/ilvar/freehire
-    webTag: web-e96deb2d11fcec408ce26b4f7bed546b27f42bbc
-    pullSecret: high-agency-toolbox-ghcr
-  webOrigin: https://freehire.h.rkd.pw
-  secretName: freehire-runtime
-  storage:
-    className: local-path-retain
-    databaseSize: 10Gi
-    meilisearchSize: 10Gi
-  resources:
-    api:
-      requests:
-        cpu: 100m
-        memory: 256Mi
-      limits:
-        memory: 768Mi
-    web:
-      requests:
-        cpu: 100m
-        memory: 256Mi
-      limits:
-        memory: 768Mi
-    database:
-      requests:
-        cpu: 100m
-        memory: 512Mi
-      limits:
-        memory: 2Gi
-    meilisearch:
-      requests:
-        cpu: 100m
-        memory: 512Mi
-      limits:
-        memory: 2Gi
-    redis:
-      requests:
-        cpu: 50m
-        memory: 64Mi
-      limits:
-        memory: 256Mi
-  ingress:
-    enabled: true
-    host: freehire.h.rkd.pw
 floppy:
   enabled: true
   image:
     repository: ghcr.io/dannyvfilms/floppy
-    tag: 26.11.26@sha256:656fa8b598efffbc153def00684f2519348d5e27848daced65664efe90ed6be8
+    tag: 26.12.31@sha256:7f928f368a5f42d53fd769e6ad727315ab1f60d84441ca98c053341290404b4f
     pullPolicy: IfNotPresent
   secretName: floppy-runtime
   storage:
@@ -1013,7 +909,7 @@ holyArrs:
   enabled: true
   image:
     repository: holyarrs/holyarrs
-    tag: 1.3.17
+    tag: 1.4.26
   storage:
     className: local-path-retain
     size: 5Gi
@@ -1085,7 +981,10 @@ pinchflat:
   enabled: true
   image:
     repository: ghcr.io/kieraneglin/pinchflat
-    tag: latest
+    tag: 2025.9.26@sha256:01b4f98aabaf3f5fe394213f7a32578c9e84e42080f52e2f8334021a4473b202
+  nodeName: hm60
+  storage:
+    configPath: /home/rkd/.local/share/pinchflat/config
   resources:
     limits:
       memory: 1709Mi
@@ -1121,7 +1020,7 @@ beszel:
     enabled: true
     image:
       repository: henrygd/beszel
-      tag: 0.21.2
+      tag: 0.22.0
       pullPolicy: IfNotPresent
     port: 8090
     servicePort: 8090
@@ -1153,7 +1052,7 @@ beszel:
     enabled: true
     image:
       repository: henrygd/beszel-agent
-      tag: 0.21.2
+      tag: 0.22.0
       pullPolicy: IfNotPresent
     hubUrl: https://beszel.h.rkd.pw
     # Note: KEY and TOKEN are stored in external secret 'beszel-agent-credentials'
@@ -1289,6 +1188,52 @@ backups:
       requests:
         memory: 256Mi
         cpu: 200m
+  localMounts:
+    enabled: true
+    image: python:3-alpine@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b
+    nfs:
+      server: 192.168.1.95
+      export: /mnt/public/homelab/local-mount-backups
+    destination: ''
+    keepVersions: 7
+    nodes:
+    - name: hm60
+      schedule: 15 2 * * *
+      sources:
+      - name: pinchflat
+        path: /home/rkd/.local/share/pinchflat/config
+        exclude: &id001
+        - '*.log'
+        - '*.log.*'
+        - '*.corrupt'
+        - '*.db.bak*'
+        - '*.db.bkup'
+        - '*.db.old'
+        - Thumbs.db
+        - .DS_Store
+        - __pycache__
+        - '*.pyc'
+      - name: jellyfin
+        path: /home/rkd/.local/homelab/jellyfin/config
+        exclude: *id001
+      - name: radarr
+        path: /home/rkd/.local/homelab/radarr/data
+        exclude: *id001
+    - name: rkd-um560
+      schedule: 45 2 * * *
+      sources:
+      - name: deluge
+        path: /home/rkd/.docker/deluge/config
+        exclude: *id001
+      - name: frigate
+        path: /home/rkd/.docker/frigate/config
+        exclude: *id001
+      - name: homeassistant
+        path: /home/rkd/.docker/hass-config
+        exclude: *id001
+      - name: nodered
+        path: /home/rkd/.docker/node-red-1/user
+        exclude: *id001
   appDatabases:
     enabled: true
     schedule: "30 3 * * *"
@@ -1448,8 +1393,10 @@ backups:
     schedule: "0 6 * * *"
 velero:
   enabled: true
+  # Run the chart pre-upgrade hook with this image to update the CRDs first.
+  upgradeCRDs: true
   image:
-    tag: v1.18.3
+    tag: v1.19.0
   deployNodeAgent: true
   podAnnotations:
     backup.velero.io/backup-volumes-excludes: plugins,scratch
